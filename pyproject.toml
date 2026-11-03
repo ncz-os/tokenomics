@@ -29,6 +29,11 @@ Issues = "https://gitlab.com/ncz-os/tokenomics/-/issues"
 [project.scripts]
 tokenomics = "tokenomics_cli:main"
 
+# FB148: property tests (week_key partitioning) skip cleanly without this;
+# installing it is optional and only upgrades coverage.
+[project.optional-dependencies]
+test = ["hypothesis>=6"]
+
 # Hermes (NousResearch/hermes-agent) plugin discovery. `pip install ncz-tokenomics`
 # makes `hermes tokenomics` available; Hermes scans this entry-point group.
 [project.entry-points."hermes_agent.plugins"]
