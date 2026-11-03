@@ -11,8 +11,16 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from pathlib import Path
 
 from tokenomics_core import commands
+
+
+def _require_ledger_file(path: str) -> str:
+    """A missing ledger must fail loudly, not render a $0.00 report (FB150)."""
+    if not Path(path).is_file():
+        raise ValueError(f"ledger not found: {path}")
+    return path
 
 
 def cmd_ingest(args) -> int:
@@ -28,13 +36,24 @@ def cmd_ingest(args) -> int:
 
 
 def cmd_report(args) -> int:
-    print(commands.report(args.ledger, getattr(args, "pricing", None), args.days))
+    try:
+        out = commands.report(_require_ledger_file(args.ledger),
+                              getattr(args, "pricing", None), args.days)
+    except ValueError as e:
+        print(str(e), file=sys.stderr)
+        return 2
+    print(out)
     return 0
 
 
 def cmd_finops(args) -> int:
-    print(json.dumps(commands.finops(args.ledger, getattr(args, "pricing", None), args.days),
-                     indent=2, default=str))
+    try:
+        data = commands.finops(_require_ledger_file(args.ledger),
+                               getattr(args, "pricing", None), args.days)
+    except ValueError as e:
+        print(str(e), file=sys.stderr)
+        return 2
+    print(json.dumps(data, indent=2, default=str))
     return 0
 
 

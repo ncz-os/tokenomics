@@ -345,3 +345,30 @@ def test_cli_finops_emits_json_with_core_keys(tmp_path: Path) -> None:
     assert r.returncode == 0, r.stderr
     data = json.loads(r.stdout)
     assert "total_cost_usd" in data and data["generated"]
+
+
+# -- FB150 error-clarity fix (the behaviour change this task is allowed to make)
+
+
+def test_cli_report_missing_ledger_is_one_clear_line(tmp_path: Path) -> None:
+    missing = tmp_path / "absent.jsonl"
+    r = _cli("report", "--ledger", str(missing))
+    # A typo'd path must NOT render a plausible $0.00 report.
+    _assert_clean_error(r, want_line=f"ledger not found: {missing}")
+    assert r.stdout == ""
+    assert not missing.exists()  # nothing was created by the failed attempt
+
+
+def test_cli_finops_missing_ledger_is_one_clear_line(tmp_path: Path) -> None:
+    missing = tmp_path / "absent-finops.jsonl"
+    r = _cli("finops", "--ledger", str(missing))
+    _assert_clean_error(r, want_line=f"ledger not found: {missing}")
+    assert r.stdout == ""
+    assert not missing.exists()
+
+
+def test_cli_report_directory_as_ledger_is_one_clear_line(tmp_path: Path) -> None:
+    d = tmp_path / "not-a-ledger-dir"
+    d.mkdir()
+    r = _cli("report", "--ledger", str(d))
+    _assert_clean_error(r, want_line=f"ledger not found: {d}")
